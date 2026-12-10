@@ -1,4 +1,4 @@
-# Báo cáo Day 26 · Track 3 · Nguyễn Thế Trường · 2A202603393
+# Báo cáo Day 24 · Track 3 · Nguyễn Thế Trường · 2A202603393
 
 Fork: https://github.com/Nguyen-The-Truong/K5-L3A-Track3-Day24-NguyenTheTruong-2A202603393-MCP-A2A-AI-Gateway
 Commit cuối: xem `git log` của nhánh `main` (commit bài nộp nằm sau commit dự đoán `c216aab`)
