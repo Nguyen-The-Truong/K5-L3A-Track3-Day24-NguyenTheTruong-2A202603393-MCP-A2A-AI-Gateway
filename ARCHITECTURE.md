@@ -71,7 +71,7 @@ Quyền gọi tool được **cưỡng chế bằng code** (`PERMISSIONS` và `S
 
 ## 4. Evidence lifecycle
 
-1. `ScopedGateway.call/try_call` gọi `ResilientGateway`, rồi nhận evidence đã được `mcp_gateway` kiểm theo schema `day26-mcp-evidence-v1`. Response sai contract bị `GatewayError(invalid_response)` và không bao giờ vào agent.
+1. `ScopedGateway.call/try_call` gọi `ResilientGateway`, rồi nhận evidence đã được `mcp_gateway` kiểm theo schema `day24-mcp-evidence-v1`. Response sai contract bị `GatewayError(invalid_response)` và không bao giờ vào agent.
 2. Ngay khi nhận, `_consume` lưu `evidence_ref` vào `CaseState.refs` (khoá là tên tool, hoặc `policy:<topic>`) và `CaseState.received`, rồi emit `tool_result_consumed` với `tool_name` và `evidence_refs=[ref]`. Nhờ vậy mọi ref trong output đều có event tương ứng.
 3. Khi ghép output, coordinator chỉ trích dẫn evidence **nâng đỡ kết luận** (hàm `cite(...)`). Evidence đã tiêu thụ nhưng không liên quan thì không được trích. Ví dụ `duplicate_charge` trích order, item, payments, policy `payments`; không trích shipment. Bảng trích dẫn theo loại vấn đề:
 
@@ -118,13 +118,13 @@ Hàm `verify_output` (thuần, không gọi tool) kiểm trước khi chốt. M�
 | `ENTITY_OUT_OF_SCOPE` | `affected_entities.order_ids` nằm trong `referenced_order_ids` của case |
 | `REFUND_EXCEEDS_CAPTURED` | số tiền hoàn không vượt tổng đã thu (với `refund_failed`: không vượt số tiền của bản ghi hoàn) |
 
-Schema được `day26 run` kiểm sau đó (`contracts.validate_output`); responsibility/action thống nhất vì cả hai được sinh từ cùng một nhánh luật.
+Schema được `day24 run` kiểm sau đó (`contracts.validate_output`); responsibility/action thống nhất vì cả hai được sinh từ cùng một nhánh luật.
 
 ## 7. Reproducibility
 
 - Không dùng LLM, không dùng số ngẫu nhiên trong `solve_case`: cùng dữ liệu thì cùng output (chỉ `evidence_ref` và `event_id` do server/trace sinh nên khác nhau giữa các lần chạy).
 - Concurrency: xử lý tuần tự từng case, một lời gọi MCP tại một thời điểm (`cli.py`).
 - Dependency: `pip install -e ".[dev]"` theo `pyproject.toml` (Python 3.12 khi làm bài; yêu cầu tối thiểu 3.11). `mcp>=2`, `httpx2>=2`.
-- Lệnh chạy: `day26 mock-server [--fault-rate F]`, rồi `day26 run --note "..."`, `day26 validate`, `day26 package`, `day26 verify --mssv 2A202603393`.
-- Dữ liệu: Olist (Kaggle) + `day26-cases-v2.zip`, dựng bằng `day26 build-world`.
+- Lệnh chạy: `day24 mock-server [--fault-rate F]`, rồi `day24 run --note "..."`, `day24 validate`, `day24 package`, `day24 verify --mssv 2A202603393`.
+- Dữ liệu: Olist (Kaggle) + `day26-cases-v2.zip`, dựng bằng `day24 build-world`.
 - Tài nguyên: 100 case chạy khoảng 20 giây với server local; không cần GPU. `.env` chỉ chứa `MCP_API_KEY` và không được commit.

@@ -15,7 +15,7 @@ Commit dự đoán: `c216aab` (trước mọi lần chạy `fault=0`, `fault=0.0
 
 Sau khi chạy: dự đoán nào sai, sai vì cơ chế gì?
 
-Đối chiếu với `results/runs.csv` (điều kiện đã nêu trong từng ô, 100 case, `day26 mock-server` khởi động lại với từng `--fault-rate`):
+Đối chiếu với `results/runs.csv` (điều kiện đã nêu trong từng ô, 100 case, `day24 mock-server` khởi động lại với từng `--fault-rate`):
 
 | Điều kiện | `retries` dự đoán / đo | `fallback_cases` dự đoán / đo | Kết luận |
 |---|---|---|---|
@@ -45,9 +45,9 @@ Giải thích bằng số (mỗi so sánh nêu metric và điều kiện, trên 
 
 Lần chạy cuối (`final`, server không lỗi, cùng code) có `requests=425`, `server_calls=425`, `retries=0`, `fallback_cases=0`; bài nộp chấm theo lần chạy này.
 
-## 2. Naive so với resilient (`day26 simulate`)
+## 2. Naive so với resilient (`day24 simulate`)
 
-Kết quả `day26 simulate` (giả lập offline, không cần mạng; `calls` là số lời gọi tới nguồn):
+Kết quả `day24 simulate` (giả lập offline, không cần mạng; `calls` là số lời gọi tới nguồn):
 
 | Kịch bản | Naive | `calls` | Resilient | `calls` | `retry` | `dedup` | Ghi chú |
 |---|---|---|---|---|---|---|---|
@@ -72,14 +72,14 @@ Mỗi case: lời khách nói gì, agent nào gọi tool nào, `evidence_ref` n�
 ### 3.1 Một case `insufficient_evidence`: `L3A_MOCK_007`
 
 - **Lời khách:** "I paid for order 17730abf... and never heard back. What happened?" Không nói rõ vấn đề gì, không có số tiền.
-- **Agent và tool:** coordinator giao `LOOKUP_ORDER` cho `order-agent`, agent gọi `get_order(order_id=17730abf...)`. Server trả evidence bình thường `ev_MOCK_Cq_eTFiwkvm14alltnn1ayZc4XWNbI5b` với `data.found=false` và cảnh báo `entity not found in source system`. Agent dừng ở đây, `handoff` với `ORDER_NOT_FOUND`; không gọi `get_order_items`, `get_payments`... vì không có đơn để hỏi tiếp.
+- **Agent và tool:** coordinator giao `LOOKUP_ORDER` cho `order-agent`, agent gọi `get_order(order_id=17730abf...)`. Server trả evidence bình thường `ev_MOCK_AaHCz-TgLJ0AVQ79cthL88-EKMWQIoul` với `data.found=false` và cảnh báo `entity not found in source system`. Agent dừng ở đây, `handoff` với `ORDER_NOT_FOUND`; không gọi `get_order_items`, `get_payments`... vì không có đơn để hỏi tiếp.
 - **Kết luận:** `primary_issue=insufficient_evidence`, `case_status=needs_investigation`, confidence 0,25, hoàn 0 BRL, hành động `ESCALATE_TO_MANUAL_REVIEW` và `VERIFY_ORDER_ID_WITH_CUSTOMER`. Output trích đúng một ref, chính là evidence `found=false`.
 - **Vì sao không phải `unsupported_claim`:** `unsupported_claim` cần evidence **có** và nói ngược lời khách (ví dụ shipment giao đúng hạn). Ở đây không có bản ghi đơn nào để mâu thuẫn hay xác nhận lời khách, nên đúng là thiếu evidence chứ không phải khách sai. Cả 9 case dạng này (007, 019, 027, 028, 031, 036, 042, 061, 079) đều trả `found=false` ở mọi tool.
 
 ### 3.2 Một case có `data_conflicts`: `L3A_MOCK_021`
 
 - **Lời khách:** "Order be8e8221... arrived 22 days late. I want compensation."
-- **Agent và tool:** `order-agent` gọi `get_order` (`...bWsYXk`) và `get_order_items` (`...wEQ3p9`); `payment-agent` gọi `get_payments`, thấy 1 capture 44,09 BRL bằng đúng tiền hàng + ship (`PAYMENT_CLEAN`, không trích dẫn); `shipment-agent` gọi `get_shipment` (`...GBSXOK`) và thấy hai nguồn lệch: `order.order_delivered_customer_date` = 2018-01-08 17:35:24, nhưng `shipment.delivered_at` = 2018-01-09 19:35:24. `policy-agent` gọi `get_policy(late_delivery)` (`...VREGx1`) và `get_policy(data_sources)` (`...K3xqQ3`), policy nói carrier tracking (shipment) có thẩm quyền hơn bản ghi order cho ngày giao.
+- **Agent và tool:** `order-agent` gọi `get_order` (`...6H61eb`) và `get_order_items` (`...Y94Efa`); `payment-agent` gọi `get_payments`, thấy 1 capture 44,09 BRL bằng đúng tiền hàng + ship (`PAYMENT_CLEAN`, không trích dẫn); `shipment-agent` gọi `get_shipment` (`...cT3nul`) và thấy hai nguồn lệch: `order.order_delivered_customer_date` = 2018-01-08 17:35:24, nhưng `shipment.delivered_at` = 2018-01-09 19:35:24. `policy-agent` gọi `get_policy(late_delivery)` (`...jj4kew`) và `get_policy(data_sources)` (`...ypsk09`), policy nói carrier tracking (shipment) có thẩm quyền hơn bản ghi order cho ngày giao.
 - **Kết luận:** dùng ngày của shipment: giao 2018-01-09, hẹn 2017-12-18, trễ 22 ngày lịch (khớp lời khách). Hãng vận chuyển bàn giao lúc 2017-11-29 18:59 trước hạn `shipping_limit_date` 2017-12-04 03:31, nên trách nhiệm thuộc nhà vận chuyển: `late_delivery_logistics`, bên chịu trách nhiệm `logistics_provider` `carrier_loggi`, hoàn phí ship 14,10 BRL, confidence 0,87 (0,92 trừ 0,05 vì có xung đột nguồn). `data_conflicts` ghi `field=delivered_at`, `sources=[order, shipment]`, `selected_source=shipment`, `resolution_code=CARRIER_TRACKING_AUTHORITATIVE`. Output trích 5 ref (order, items, shipment, 2 policy) và verifier ghi `PASS`.
 - **Tác động của xung đột:** ở case này cả hai nguồn đều cho kết luận "trễ", chỉ khác một ngày, nên xung đột không đổi `primary_issue`; số ngày trễ (22 theo shipment so với 21 theo order) có thể đổi kết quả ở case mà đơn giao sát ngày hẹn.
 
@@ -99,11 +99,11 @@ Bài là **mô phỏng**. Với mỗi phần, nêu một hệ quả cụ thể c
 | Dữ liệu theo cấu trúc Olist, có tình huống được tiêm thêm | 100 case chia gần đều: 9 case mỗi loại trong 11 loại vấn đề (riêng `canceled_order_paid` có 10). Phân bố đều và sạch như vậy không tồn tại trong dữ liệu vận hành thật: việc luật của tôi chia ra đúng 9 case mỗi loại cho thấy luật khớp với cách sinh dữ liệu, không nói gì về tần suất thật của từng loại. Duplicate capture luôn trùng `authorization_id` và số tiền: luật so khớp chính xác sẽ bỏ sót một lần trừ trùng có số tiền lệch vài centavo. |
 | Lời khiếu nại sinh từ mẫu câu | Câu khách chỉ là một số ít mẫu tiếng Anh; vì vậy `claim_hint` bằng regex đủ dùng, và tôi cố ý không để lời khách quyết định kết luận. Khi gặp tin nhắn thật, đa ngôn ngữ, mơ hồ hoặc nhắc nhiều đơn (ở đây mọi case chỉ có `referenced_order_ids` dài 1), bộ luật này sẽ cần LLM đọc lời khách; tôi chưa kiểm chứng điều đó. |
 | Gateway chạy local, lỗi tiêm ngẫu nhiên theo `--fault-rate` | Lỗi 503 độc lập và đồng đều theo từng lời gọi, không có lỗi theo cụm (cả hệ thống sập một đoạn), không có độ trễ đuôi dài. Vì vậy công thức p + p² và p³ cho kết quả sát số đo ở `fault=0.2`; với hệ thật, lỗi tương quan theo thời gian sẽ làm 3 lần retry liên tiếp cùng hỏng thường xuyên hơn mức này. Mỗi điều kiện chỉ chạy một lần, nên số đo `retries=33` ở `fault=0.05` lệch dự đoán 22 (xem mục 0) là nhiễu mẫu. |
-| Chấm bằng scorer so với đáp án có sẵn | Tôi không có đáp án; `day26 validate` chỉ kiểm schema và trace chứ không kiểm đúng nghiệp vụ. Những chỗ tôi không chắc (bên chịu trách nhiệm cho bàn giao cùng ngày, `party_type` của `canceled_order_paid` là `platform`, entity của dòng hoàn tiền thanh toán) có thể bị chấm sai mà tôi không biết. Confidence 0,87–0,93 tôi đặt là ước lượng thủ công, chưa hiệu chỉnh bằng dữ liệu. |
+| Chấm bằng scorer so với đáp án có sẵn | Tôi không có đáp án; `day24 validate` chỉ kiểm schema và trace chứ không kiểm đúng nghiệp vụ. Những chỗ tôi không chắc (bên chịu trách nhiệm cho bàn giao cùng ngày, `party_type` của `canceled_order_paid` là `platform`, entity của dòng hoàn tiền thanh toán) có thể bị chấm sai mà tôi không biết. Confidence 0,87–0,93 tôi đặt là ước lượng thủ công, chưa hiệu chỉnh bằng dữ liệu. |
 
 ## 5. Ghi nhận hỗ trợ
 
-AI đã dùng: Claude Code (mô hình Claude Sonnet 5.5, chạy trong VS Code) được dùng để đọc đề, dò dữ liệu 100 case qua MCP, viết `src/student_agent/workflow.py`, `ARCHITECTURE.md` và bản nháp báo cáo này; tôi duyệt lại các kết quả đo và chịu trách nhiệm về nội dung nộp. Các số đo trong báo cáo lấy từ `results/runs.csv`, log audit của server (`mock-data/audit.jsonl`, chỉ dùng để giải thích số lỗi 503, không đọc trong code) và output của `day26 simulate`. Tài liệu đã đọc: `README.md`, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`, `RUBRIC.md`, `contracts/`. Người đã trao đổi: không.
+AI đã dùng: Claude Code (mô hình Claude Sonnet 5.5, chạy trong VS Code) được dùng để đọc đề, dò dữ liệu 100 case qua MCP, viết `src/student_agent/workflow.py`, `ARCHITECTURE.md` và bản nháp báo cáo này; tôi duyệt lại các kết quả đo và chịu trách nhiệm về nội dung nộp. Các số đo trong báo cáo lấy từ `results/runs.csv`, log audit của server (`mock-data/audit.jsonl`, chỉ dùng để giải thích số lỗi 503, không đọc trong code) và output của `day24 simulate`. Tài liệu đã đọc: `README.md`, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`, `RUBRIC.md`, `contracts/`. Người đã trao đổi: không.
 
 ## 6. Bonus (nếu làm)
 
