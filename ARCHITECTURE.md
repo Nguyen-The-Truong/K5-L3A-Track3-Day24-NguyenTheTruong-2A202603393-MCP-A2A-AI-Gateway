@@ -1,4 +1,4 @@
-# Architecture Record · Day 26 · Track 3
+# Architecture Record · Day 24 · Track 3
 
 Tài liệu mô tả thiết kế của `src/student_agent/workflow.py`. Mọi tên hàm, mã quyết định và bảng quyền dưới đây khớp với code.
 
@@ -99,7 +99,7 @@ Quyền gọi tool được **cưỡng chế bằng code** (`PERMISSIONS` và `S
 | Source conflict | Không (không phải lỗi tạm thời) | Hỏi `get_policy(data_sources)`: tin carrier tracking (shipment) hơn bản ghi order. Ghi `data_conflicts` với `selected_source=shipment`, `resolution_code=CARRIER_TRACKING_AUTHORITATIVE`. Nếu không lấy được policy thì `selected_source=null`, và khi lệch này ảnh hưởng tới kết luận trễ thì hạ xuống `insufficient_evidence` | `policy_decided`, `POLICY_DATA_SOURCES_APPLIED` |
 | Invalid specialist result | Không | Verifier bắt (tổng tiền lệch, ref lạ, hoàn quá số đã thu...) thì **hạ cấp**: `insufficient_evidence`, `needs_investigation`, confidence 0,3, hoàn 0, hành động `ESCALATE_TO_MANUAL_REVIEW`; không "sửa cho đẹp" | `verification_completed`, `DOWNGRADED_<mã>` |
 
-Kiểm thử offline: `day26 simulate` và `pytest` (xem `docs/resilience.md`).
+Kiểm thử offline: `day24 simulate` và `pytest` (xem `docs/resilience.md`).
 
 Retry có giới hạn và idempotent. Thiếu evidence không bao giờ được chuyển thành dữ liệu phỏng đoán.
 
